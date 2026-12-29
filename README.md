@@ -69,3 +69,30 @@ The app binds to localhost by default. ComfyUI receives images only when you exp
 ## Status
 
 Functional local UI, upscaler adapters, and generic ComfyUI API workflow runner. Actual inference requires separately installed engines, model weights, and (where relevant) custom nodes. Hardware-specific inference has not been benchmarked on your Mac yet.
+
+## Install local binaries and model weights (Intel Mac)
+
+The Git repository contains the installer, not third-party binary archives or multi-gigabyte weights. This avoids bloating every clone and respects upstream distribution terms. The installer fetches the official release packages directly into ignored local folders.
+
+```bash
+chmod +x download-assets-mac.sh
+./download-assets-mac.sh
+```
+
+This downloads:
+- Real-ESRGAN NCNN Vulkan macOS Intel-compatible package (binary plus included model data).
+- waifu2x NCNN Vulkan macOS package (binary plus included model data).
+
+The installer targets x86_64-compatible macOS release packages. Actual Vulkan availability and performance depend on the Mac's macOS version and graphics driver; use the CLI's CPU fallback if available or if Vulkan initialization fails.
+
+### Optional diffusion checkpoint
+
+The SD 1.5 FP16 ComfyUI checkpoint is approximately 2.13 GB. It is not downloaded by default because this 8 GB Intel Mac is a poor diffusion host and disk space is limited. If you still want to experiment:
+
+```bash
+./download-assets-mac.sh --include-sd15
+```
+
+It is saved under `models/checkpoints/`. Review the model card and CreativeML OpenRAIL-M license before use. The checkpoint alone does not install ComfyUI, custom nodes, VAE files, or an inpainting model.
+
+Downloaded binaries and checkpoints are excluded by `.gitignore` and remain on the local machine. They are not stored in the GitHub repository.
