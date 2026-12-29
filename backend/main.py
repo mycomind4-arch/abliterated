@@ -92,7 +92,7 @@ async def upscale(file: UploadFile = File(...), engine: Literal["realesrgan", "w
     args = ([binary, "-i", str(source), "-o", str(output), "-n", "realesrgan-x4plus", "-s", str(scale), "-f", "png"] if engine == "realesrgan"
             else [binary, "-i", str(source), "-o", str(output), "-n", "2", "-s", str(scale), "-f", "png"])
     try:
-        result = subprocess.run(args, capture_output=True, text=True, timeout=900, check=False)
+        result = subprocess.run(args, cwd=str(Path(binary).resolve().parent), capture_output=True, text=True, timeout=900, check=False)
     except subprocess.TimeoutExpired:
         source.unlink(missing_ok=True)
         raise HTTPException(504, "Upscaling exceeded the 15-minute time limit.")
