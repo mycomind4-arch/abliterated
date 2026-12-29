@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 .env
 .DS_Store
+
+# Downloaded third-party runtimes and model weights (install locally)
+runtime/
+models/checkpoints/*.safetensors
