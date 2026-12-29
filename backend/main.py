@@ -1,6 +1,6 @@
 from __future__ import annotations
 import json, os, shutil, subprocess, tempfile, uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Literal
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -107,9 +107,12 @@ async def comfy_upload(file: UploadFile = File(...), type: Literal["input", "tem
     content = path.read_bytes()
     filename = path.name
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{filename}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
-    result, _ = comfy_request("/upload/image", body, "multipart/form-data; boundary=" + boundary)
-    path.unlink(missing_ok=True)
-    return json.loads(result)
+    try:
+        result, _ = comfy_request("/upload/image", body, "multipart/form-data; boundary=" + boundary)
+        return json.loads(result)
+    finally:
+        path.unlink(missing_ok=True)
+
 
 @app.post("/api/comfy/queue")
 async def comfy_queue(payload: dict):
@@ -143,11 +146,14 @@ def comfy_history(prompt_id: str):
 
 @app.get("/api/comfy/view")
 def comfy_view(filename: str, subfolder: str = "", folder_type: str = "output"):
-    # Restrict query values to simple ComfyUI path components.
-    if any(x in filename + subfolder for x in ("..", "/", "\\\\")) or folder_type not in {"output", "temp", "input"}:
+    parts = PurePosixPath(subfolder).parts if subfolder else ()
+    if (not filename or PurePosixPath(filename).name != filename or filename in {".", ".."}
+            or any(part in {".", ".."} for part in parts) or chr(92) in subfolder
+            or folder_type not in {"output", "temp", "input"}):
         raise HTTPException(400, "Invalid ComfyUI file reference.")
-    data, mime = comfy_request("/view?filename=" + quote(filename) + "&subfolder=" + quote(subfolder) + "&type=" + quote(folder_type))
+    data, mime = comfy_request("/view?filename=" + quote(filename) + "&subfolder=" + quote(subfolder, safe="/") + "&type=" + quote(folder_type))
     return Response(data, media_type=mime)
+
 
 @app.get("/api/output/{filename}")
 def get_output(filename: str):
