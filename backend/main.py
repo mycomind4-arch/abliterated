@@ -94,7 +94,9 @@ async def upscale(file: UploadFile = File(...), engine: Literal["realesrgan", "w
     try:
         result = subprocess.run(args, capture_output=True, text=True, timeout=900, check=False)
     except subprocess.TimeoutExpired:
+        source.unlink(missing_ok=True)
         raise HTTPException(504, "Upscaling exceeded the 15-minute time limit.")
+    source.unlink(missing_ok=True)
     if result.returncode != 0 or not output.exists():
         detail = (result.stderr or result.stdout or "No output was created.")[-1200:]
         raise HTTPException(500, "Upscaling failed: " + detail)
@@ -148,7 +150,7 @@ def comfy_history(prompt_id: str):
 def comfy_view(filename: str, subfolder: str = "", folder_type: str = "output"):
     parts = PurePosixPath(subfolder).parts if subfolder else ()
     if (not filename or PurePosixPath(filename).name != filename or filename in {".", ".."}
-            or any(part in {".", ".."} for part in parts) or chr(92) in subfolder
+            or PurePosixPath(subfolder).is_absolute() or any(part in {".", ".."} for part in parts) or chr(92) in subfolder
             or folder_type not in {"output", "temp", "input"}):
         raise HTTPException(400, "Invalid ComfyUI file reference.")
     data, mime = comfy_request("/view?filename=" + quote(filename) + "&subfolder=" + quote(subfolder, safe="/") + "&type=" + quote(folder_type))
